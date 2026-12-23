@@ -1,0 +1,20 @@
+# agent-job.yml (GitHub Actions sketch)
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/runner.py "$TASK" make check
+      - run: git diff > change.patch
+      - uses: actions/upload-artifact@v4
+        with: { name: change, path: change.patch }
+  verify:
+    needs: propose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: change }
+      - run: git apply change.patch && make check
